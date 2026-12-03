@@ -1,0 +1,137 @@
+從 Claude Code 遷移
+2-0
+Antigravity 應用程式
+開始使用
+從 Claude Code 遷移 Antigravity 應用程式 開始使用
+Antigravity 應用程式
+Antigravity CLI
+適用於：
+Antigravity 應用程式
+Antigravity CLI
+# 從 Claude Code 遷移
+
+標題為「Migrate from Claude Code」的章節
+
+匯入您的 Claude Code MCP 伺服器、技能、斜線指令、自訂子代理，以及 `CLAUDE.md` 直接在以下位置內撰寫指示 **Antigravity 應用程式**—無須 CLI 指令。如果您同時在以下位置安裝了 Claude Code 外掛程式 `~/.claude/plugins/`，您可以選擇使用單一 CLI 指令匯入這些項目。
+
+## 在 Antigravity 應用程式中匯入
+
+標題為「Import in the Antigravity App」的章節
+
+最快的遷移方式是直接在 **Antigravity 應用程式**—無須終端機指令或手動複製檔案。
+
+1. **開始匯入** 開啟 **Antigravity 應用程式** 並以下列三種方式之一觸發內建遷移：   **從首頁**：若您選擇 **軟體工程** 期間 [onboarding](/docs/getting-started)，按一下 **從其他代理式開發者工具匯入我的設定** 位於撰寫器上方。   **內建技能**：輸入 `/migrate-agent-settings` 在任何對話中執行內建遷移 [技能](/docs/skills).   **自然語言**：直接詢問代理： `Import my setup from Claude Code into Antigravity.`
+2. **確認要匯入的內容** 代理會掃描您的 Claude Code 路徑（以及您開啟的工作區的 `.mcp.json`，若工作區已開啟），並呈現依類別分組的摘要，以及將略過的任何項目與原因。它絕不會印出密鑰值，例如 API 金鑰、權杖或 `Authorization` 標頭，位於對話中。 寫入任何檔案前，請確認：  是否匯入所有內容，或排除特定項目（例如僅限工作區的 MCP 伺服器，否則會在新外掛程式內套用至全域）。 新外掛程式的名稱（預設為 `migrated-settings`).
+3. **完成並設定 MCP 變數** Antigravity 會建立 `~/.gemini/config/plugins/<plugin-name>/` 與 `plugin.json`, `mcp_config.json`, `skills/`, `agents/`，與 `rules/`，驗證 JSON 檔案，並提供可直接前往以下位置此外掛程式的連結 **自訂項目**.  如果沒有 MCP 伺服器宣告 `variables`，外掛程式會自動載入，其技能、規則、代理與 MCP 伺服器會在您的下一個回合就緒。 如果任何伺服器宣告 `${VAR}` 預留位置，位於其 `variables` 清單，外掛程式會啟動 **disabled**。開啟外掛程式頁面，填入要求的值，並開啟外掛程式。
+
+---
+
+## 會自動遷移的內容
+
+標題為「What migrates automatically」的章節
+
+The **Antigravity 應用程式**的內建 `migrate-agent-settings` [技能](/docs/skills) 會將以下所有內容匯入 `~/.gemini/config/plugins/<name>/` （已安裝的除外 `~/.claude/plugins/`，使用 CLI）：
+
+| Claude Code 來源 | 外掛程式中的目的地 | 匯入方式 |
+| --- | --- | --- |
+| `~/.claude.json` (`mcpServers`) | `mcp_config.json` | **Antigravity 應用程式** （內建技能） |
+| `<workspace>/.mcp.json` | `mcp_config.json` | **Antigravity 應用程式** （內建技能） |
+| `~/.claude/skills/*/SKILL.md` | `skills/<skill>/SKILL.md` | **Antigravity 應用程式** （內建技能） |
+| `~/.claude/commands/*.md` | `skills/<cmd>/SKILL.md` | **Antigravity 應用程式** （內建技能） |
+| `~/.claude/agents/*.md` | `agents/<agent>.md` | **Antigravity 應用程式** （內建技能） |
+| `~/.claude/CLAUDE.md` | `rules/claude.md` | **Antigravity 應用程式** （內建技能） |
+| `~/.claude/plugins/` *（選用）* | `~/.gemini/config/plugins/<plugin-name>/` | **Antigravity CLI** (`agy plugin import claude`) |
+
+### Claude Code 檔案如何轉換
+
+標題為「How Claude Code files are converted」的章節
+
+- **技能（`~/.claude/skills/*/SKILL.md`)**：已完整複製，包含 `scripts/` 和 `references/`。由於 Antigravity 需要 `name` 和 `description` 每個檔案的 YAML frontmatter `SKILL.md`，遷移會自動補齊缺少的 frontmatter。
+- **斜線指令（`~/.claude/commands/*.md`)**：已轉換為以各檔案命名的技能，讓您仍可使用以下方式呼叫這些技能 `/<name>`。例如以下的預留位置 `$ARGUMENTS` 和 `$1` 會改寫為自然語言指示。
+- **子代理（`~/.claude/agents/*.md`)**：保留系統提示詞主體，並設定 `subagent: true` 和 `mainAgent: false`，捨棄 `model` 和 `color`，並將 Claude Code 工具授權對應至 Antigravity 的原生工具： Claude Code 工具Antigravity 工具`Read`, `Glob`, `Grep``read_file``Edit`, `MultiEdit``edit_file``Write``write_file``Bash``run_command`, `manage_task``WebSearch`, `WebFetch``search_web`
+- **全域指示（`~/.claude/CLAUDE.md`)**：已轉換為 `rules/claude.md` 與 `trigger: always_on`。僅適用於 Claude Code 的工具專屬行會被移除，並在最終摘要中回報。
+- **名稱衝突**：若匯入的 MCP 伺服器或子代理與現有的 Antigravity 伺服器或內建代理衝突（`self`, `browser`, `research`, `deepagent`, `review-agent`），Antigravity 會為其加上前置詞 `claude-` （例如， `claude-github` 或 `claude-reviewer`).
+
+---
+
+## 透過 CLI 匯入外掛程式（選用）
+
+標題為「Import plugins via CLI (optional)」的章節
+
+只有當您同時在以下位置安裝了 Claude Code 外掛程式時，才需要執行此步驟 `~/.claude/plugins/` （包含在以下位置追蹤的使用者範圍市集安裝） `~/.claude/plugins/installed_plugins.json`）。上述其餘項目已在以下環境內處理 **Antigravity 應用程式**.
+
+```
+# Import all enabled user-scope Claude Code plugins
+agy plugin import claude
+
+# Verify imported plugins and component counts
+agy plugin list
+```
+
+以下導覽會匯入 `release-tools` 外掛程式，來自 `~/.claude/plugins/`，使用以下方式驗證其已轉換的技能與 MCP 伺服器 `agy plugin list`，並啟動 `agy` 以叫用已匯入的 `/release-tools:deploy-check` 技能，來自斜線指令選單：
+
+端對端 CLI 導覽：檢查 ~/.claude/plugins/release-tools、使用 agy plugin import claude 匯入、檢查 agy plugin list，並在 agy 內呼叫 /release-tools:deploy-check。
+
+### CLI 匯入選項
+
+標題為「CLI import options」的章節
+
+```
+# Import a single local Claude Code plugin directory
+agy plugin import /path/to/my-claude-plugin
+
+# Re-import plugins that were already imported earlier
+agy plugin import claude --force
+
+# Import from both Claude Code and Gemini CLI in one command
+agy plugin import
+```
+
+匯入 Claude Code 外掛程式時， `agy plugin import claude` 自動執行：
+
+- Converts `.claude-plugin/plugin.json` 轉換為原生 `plugin.json` manifest.
+- Copies `skills/` 以及資訊清單中列出的任何額外技能資料夾 `skills` field.
+- Converts `commands/*.md` 轉換為 Antigravity 技能。
+- Migrates `.mcp.json` 伺服器定義並解析 `${CLAUDE_PLUGIN_ROOT}` 路徑。
+- 將支援的掛鉤事件與工具比對器轉譯為 `hooks.json`.
+
+---
+
+## 不會自動遷移的內容
+
+標題為「What does not migrate automatically」的章節
+
+部分 Claude Code 設定與 Antigravity 的模型差異過大，因此會刻意略過，並在您的遷移摘要中回報：
+
+- **掛鉤與權限（位於 `~/.claude/settings.json`**：Claude Code 的工具名稱與允許清單語法與 Antigravity 不同。請使用以下方式直接設定這些項目 [生命週期掛鉤](/docs/hooks) 和 [權限](/docs/permissions).
+- **舊版 SSE MCP 伺服器**：使用以下項目的伺服器 `"type": "sse"` 或舊版 `/sse` 沒有 Streamable HTTP 的端點會遭到標記，而非逐字複製。請切換至伺服器的 Streamable HTTP URL，或使用 stdio 橋接器將其包裝 `npx -y mcp-remote <url>`.
+- **大於 24 KB 的指示檔案**：每個 Antigravity 規則檔案的上限為 24 KB。若您的 `CLAUDE.md` 超過 24 KB，代理會回報此情況，而非默默截斷，讓您可以將其拆分為聚焦的規則或技能。
+
+---
+
+## 停用或還原遷移
+
+標題為「Disable or revert a migration」的章節
+
+由於所有已遷移的項目都位於 `~/.gemini/config/plugins/<plugin-name>/`，還原只需一個動作：
+
+- **Antigravity 應用程式**: 開啟 **自訂項目** > **已安裝**，選取您已遷移的外掛程式（例如 `migrated-settings`），並將其關閉或解除安裝。
+- **Antigravity CLI**：執行 `agy plugin disable <plugin-name>` 以暫停它，或 `agy plugin uninstall <plugin-name>` 以將其完全移除。
+
+## 相關文件
+
+「相關文件」章節
+
+- **[從 Codex 遷移](/docs/migration/codex)**：移轉 Codex `config.toml` MCP 伺服器、技能、提示詞，以及 `AGENTS.md`.
+- **[從 Cursor 遷移](/docs/migration/cursor)**：轉換 Cursor `.mdc` 規則與 `mcp.json` 設定。
+- **[從 Gemini CLI 遷移](/docs/cli/gcli-migration)**：匯入 Gemini CLI 擴充功能、技能與 MCP 伺服器。
+- **[外掛程式](/docs/plugins)**：安裝、檢查、啟用、停用與驗證 Antigravity 外掛程式。
+- **[代理技能](/docs/skills)**, **[MCP](/docs/mcp)**，與 **[規則](/docs/rules)**：了解 Antigravity 如何探索與載入自訂項目。
+
+上一個
+CLI 功能
+
+下一步
+Codex
+
+您的下載已開始您如何得知我們？請選一個。這有助於我們接觸更多像您一樣的人。感謝您讓我們知道！
